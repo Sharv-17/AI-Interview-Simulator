@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="AI Interview Simulator", lifespan=lifespan)
+app = FastAPI(title="Anvora", lifespan=lifespan)
 
 app.middleware("http")(enforce_transcribe_size_limit)
 

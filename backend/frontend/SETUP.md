@@ -135,11 +135,11 @@ Passwords must be 12 to 128 characters; `src/lib/auth.js` mirrors that rule and 
 
 ## 5. Deploy with the same-origin proxy
 
-1. Fill in every `TODO_` value in `src/siteConfig.js`.
-2. Deploy the backend and give it a domain, for example `api.your-domain.com`.
+1. Check the values in `src/siteConfig.js` (domain, operator, contact email, policy date).
+2. Deploy the backend and give it a domain, for example `api.anvora.in`.
 3. Configure the backend environment:
    - `AUTH_COOKIE_SECURE=true`
-   - `AUTH_ALLOWED_ORIGINS=https://www.your-domain.com` (comma separated for more origins). Behind the proxy the request host is the API host while `Origin` is the frontend, so without this value sign-out and other state-changing calls are rejected.
+   - `AUTH_ALLOWED_ORIGINS=https://anvora.in` (comma separated for more origins). Behind the proxy the request host is the API host while `Origin` is the frontend, so without this value sign-out and other state-changing calls are rejected.
    - Leave `AUTH_COOKIE_DOMAIN` unset: the cookie is set on your proxied origin and must stay host-only.
    - Leave `AUTH_TRUST_PROXY=false` unless the backend is reachable only through your proxy. While it is false, rate limiting counts all proxied traffic as one address.
 4. In `backend/frontend/vercel.json`, replace `https://api.your-domain.com` in both rewrites with the real backend origin. Order matters: `/api/v1/*` keeps its prefix (accounts), `/api/*` strips it (guest API), and the last rule serves `index.html` while excluding `/api/`.

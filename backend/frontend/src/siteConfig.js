@@ -1,23 +1,25 @@
-// Site-wide settings. Fill in every value marked TODO before you launch.
-// `npm run check:launch` fails while any TODO is left here.
+// Site-wide settings for Anvora. Every value here is shown on the site
+// (footer, privacy policy, terms), so keep them accurate.
 
 export const site = {
-  name: 'AI Interview Simulator',
-  // Your custom domain, without https://, for example "interviewsim.in".
-  domain: 'TODO_your-domain.com',
+  name: 'Anvora',
+  // Your custom domain, without https://.
+  domain: 'anvora.in',
   // The person or company that runs the site (shown in the privacy policy and terms).
-  operatorName: 'TODO_Your name or company name',
-  contactEmail: 'TODO_contact@your-domain.com',
-  // Date the current privacy policy and terms take effect, for example "1 December 2026".
-  policyEffectiveDate: 'TODO_1 December 2026',
-  // Courts and law that govern the terms, for example "the laws of India, courts of Pune".
-  governingLaw: 'TODO_the laws of India, with courts in your city',
+  operatorName: 'Anvora',
+  contactEmail: 'hello@anvora.in',
+  // Date the current privacy policy and terms take effect.
+  policyEffectiveDate: '30 November 2026',
+  // Courts and law that govern the terms.
+  governingLaw:
+    'the laws of India, and the courts at Mumbai, Maharashtra have exclusive jurisdiction over any dispute',
   // Company that runs the AI model which scores answers, as set in backend/.env (LLM_PROVIDER).
-  aiProviderName: 'TODO_Anthropic',
+  aiProviderName: 'Groq',
   // Where the database is hosted, for example "Neon (PostgreSQL)".
-  databaseHostName: 'TODO_Neon (PostgreSQL)',
-  // How long you keep interview data, for example "12 months after the interview".
-  retentionPeriod: 'TODO_12 months after the interview',
+  databaseHostName: 'Neon (PostgreSQL)',
+  // How long you keep interview data. There is no deletion job yet, so this must not promise
+  // automatic expiry: data is kept until the person asks for it to be deleted.
+  retentionPeriod: 'until you ask us to delete it (we do not delete it automatically)',
 }
 
 // Must match MAX_RECORDING_SECONDS in backend/.env (default 60).

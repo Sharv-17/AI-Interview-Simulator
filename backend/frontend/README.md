@@ -1,6 +1,6 @@
 # Frontend (React + Vite)
 
-The React 19 single-page app for the AI Interview Simulator. It is served from its own origin
+The React 19 single-page app for Anvora. It is served from its own origin
 and proxies `/api` to the FastAPI backend, so the session cookie stays first-party.
 
 ## Run it

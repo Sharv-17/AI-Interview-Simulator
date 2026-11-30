@@ -91,7 +91,15 @@ export default function Privacy() {
       </p>
 
       <h2>How long we keep it</h2>
-      <p>We keep interview data for {site.retentionPeriod}, then delete it.</p>
+      <p>
+        Interview data on our servers is kept {site.retentionPeriod}. To have a guest interview removed,
+        email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> with its link.
+      </p>
+      <p>
+        The list of recent guest interviews on the guest page is different: it lives only in your
+        browser&apos;s local storage, and it is removed when you press Clear list or clear your browser
+        data.
+      </p>
 
       <h2>Your choices</h2>
       <p>
