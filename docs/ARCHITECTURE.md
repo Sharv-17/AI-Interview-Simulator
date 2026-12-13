@@ -303,3 +303,8 @@ compatibility as requiring verification before production use.
 - Reports and candidate-history routes are protected only for account-owned records; a guest
   record is readable by anyone holding its id (existing contract, documented in
   [AUTHENTICATION.md](AUTHENTICATION.md)).
+
+
+# ANVORA Architecture
+
+![ANVORA Architecture](images/ANVORA_Architecture.svg)

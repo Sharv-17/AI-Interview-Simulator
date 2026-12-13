@@ -214,3 +214,11 @@ Roadmap and limitations: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
 No license file is present in the repository. Treat the code as all rights reserved until
 one is added.
+
+
+
+# ANVORA – AI Interview Simulator
+
+## System Architecture
+
+![ANVORA Architecture](docs/images/ANVORA_Architecture.svg)
