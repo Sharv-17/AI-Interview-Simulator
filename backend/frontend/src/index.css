@@ -1061,7 +1061,8 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
 /* ---------- Legal pages ---------- */
 .legal {
   padding: 40px clamp(22px, 5vw, 56px);
-  margin: 44px 0;
+  /* auto keeps the card centred: a plain 0 margin overrides .container's auto margins. */
+  margin: 44px auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
