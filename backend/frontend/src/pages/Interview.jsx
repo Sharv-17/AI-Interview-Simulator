@@ -46,6 +46,9 @@ export default function Interview() {
   const [usedVoice, setUsedVoice] = useState(false)
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(false)
+  // Clock reading captured when Submit is pressed, so the timer stops at that instant
+  // instead of ticking on until the scored answer and the next question load.
+  const [frozen, setFrozen] = useState(null)
   const [actionError, setActionError] = useState('')
   const [transcribing, setTranscribing] = useState(false)
   const [voiceError, setVoiceError] = useState('')
@@ -76,6 +79,7 @@ export default function Interview() {
         setAnswer('')
         setUsedVoice(false)
         setResult(null)
+        setFrozen(null)
         setActionError('')
         setVoiceError('')
         autoSubmitted.current = false
@@ -152,6 +156,9 @@ export default function Interview() {
       }
       setBusy(true)
       setActionError('')
+      // Stop the visible clock now. The server records the same instant, so the time
+      // shown here and the time in the report agree.
+      setFrozen({ nominal: nominalLeft, hard: hardLeft })
       const all = drainIntegrity()
       const attached = all.slice(0, 50)
       if (all.length > 50) await flushEvents(all.slice(50))
@@ -169,13 +176,14 @@ export default function Interview() {
         await refresh()
       } catch (err) {
         await flushEvents(attached)
+        setFrozen(null)  // not accepted, so the question is still running
         setActionError(err.message)
         if (err.status === 409) await refresh().catch(() => {})
       } finally {
         setBusy(false)
       }
     },
-    [answer, drainIntegrity, flushEvents, id, language, question, refresh, usedVoice],
+    [answer, drainIntegrity, flushEvents, id, language, nominalLeft, hardLeft, question, refresh, usedVoice],
   )
 
   async function retryEvaluation() {
@@ -307,7 +315,11 @@ export default function Interview() {
 
   const isLast = interview.current_question >= interview.question_count
   const isCoding = question.question_type === 'coding'
-  const inGrace = answering && nominalLeft === 0 && hardLeft > 0
+  // While a submission is in flight, show the reading taken at the click, not a live one.
+  const stopped = busy && frozen !== null
+  const shownNominal = stopped ? frozen.nominal : nominalLeft
+  const shownHard = stopped ? frozen.hard : hardLeft
+  const inGrace = answering && shownNominal === 0 && shownHard > 0
   const evaluation = result?.evaluation
 
   return (
@@ -318,9 +330,18 @@ export default function Interview() {
           <span className="muted">{interview.topic}:</span> question {interview.current_question} of{' '}
           {interview.question_count}
         </p>
-        {answering && nominalLeft !== null && (
-          <div className={`timer ${nominalLeft <= 15 ? 'timer-warn' : ''} ${inGrace ? 'timer-over' : ''}`} role="timer" aria-live="off">
-            {inGrace ? `Over time: ${formatClock(hardLeft)} to submit` : formatClock(nominalLeft)}
+        {answering && shownNominal !== null && (
+          <div
+            className={`timer ${shownNominal <= 15 ? 'timer-warn' : ''} ${inGrace ? 'timer-over' : ''} ${stopped ? 'timer-stopped' : ''}`}
+            role="timer"
+            aria-live="off"
+            title={stopped ? 'Timer stopped when you pressed Submit' : undefined}
+          >
+            {stopped
+              ? `Stopped at ${formatClock(shownNominal)}`
+              : inGrace
+                ? `Over time: ${formatClock(shownHard)} to submit`
+                : formatClock(shownNominal)}
           </div>
         )}
       </div>
@@ -466,6 +487,10 @@ export default function Interview() {
                 <p className="muted">Your answer was scored. The details are in your report.</p>
               )}
             </>
+          )}
+
+          {result?.timing?.elapsed_seconds != null && (
+            <p className="muted small">Answered in {formatClock(Math.round(result.timing.elapsed_seconds))}.</p>
           )}
 
           {actionError && <div className="alert alert-error" role="alert">{actionError}</div>}

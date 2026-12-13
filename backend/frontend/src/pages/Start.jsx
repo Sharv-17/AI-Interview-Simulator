@@ -137,7 +137,7 @@ export default function Start() {
             value={questionCount}
             onChange={(e) => setQuestionCount(e.target.value)}
           />
-          <p className="field-help">From 1 to 20. Most questions take 1 to 3 minutes.</p>
+          <p className="field-help">From 1 to 20.</p>
         </div>
 
         </div>

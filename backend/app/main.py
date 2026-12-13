@@ -13,6 +13,7 @@ from app.api.errors import http_error_for
 from app.api.upload_limits import enforce_transcribe_size_limit
 from app.services.auth_errors import AuthError
 from app.services.interview_service import get_interview_service
+from app.services.interview_engine import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,18 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Anvora", lifespan=lifespan)
 
 app.middleware("http")(enforce_transcribe_size_limit)
+
+
+@app.middleware("http")
+async def record_request_arrival(request, call_next):
+    """Remember when the request arrived, before any slow dependency runs.
+
+    Submitting an answer checks permissions (a database read) before the answer is
+    recorded, so without this the recorded time would include the server's own
+    waiting. The deadline and the elapsed time use this instant instead.
+    """
+    request.state.received_at = utcnow()
+    return await call_next(request)
 
 
 @app.middleware("http")

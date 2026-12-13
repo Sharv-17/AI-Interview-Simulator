@@ -1,7 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="5" fill="#1c2b4b"/>
-  <rect x="8" y="5" width="17" height="22" fill="#ffffff"/>
-  <path d="M11.5 5v22" stroke="#c8211b" stroke-width="1.4"/>
-  <path d="M14 11.5h8M14 15h8" stroke="#cfdcec" stroke-width="1.2"/>
-  <path d="M14.5 20.5l2.4 2.6 5.1-6.1" fill="none" stroke="#c8211b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">ANVORA app icon</title>
+  <desc id="desc">A minimal abstract A-shaped ribbon mark with violet, magenta-red, blue and cyan gradients on a deep navy rounded-square background.</desc>
+  <defs>
+    <linearGradient id="leftOuter" x1="0" y1="0" x2="0.9" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#d34cff"/>
+      <stop offset="0.48" stop-color="#7130f5"/>
+      <stop offset="0.78" stop-color="#a51caa"/>
+      <stop offset="1" stop-color="#ff315f"/>
+    </linearGradient>
+    <linearGradient id="rightOuter" x1="0.1" y1="0" x2="0.9" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#29d8ed"/>
+      <stop offset="0.52" stop-color="#168cf5"/>
+      <stop offset="1" stop-color="#087edb"/>
+    </linearGradient>
+    <linearGradient id="leftInner" x1="0" y1="0" x2="1" y2="0.8" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#fa286b"/>
+      <stop offset="0.42" stop-color="#bd27dc"/>
+      <stop offset="1" stop-color="#3867ff"/>
+    </linearGradient>
+    <linearGradient id="rightInner" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#2469ff"/>
+      <stop offset="1" stop-color="#087fdc"/>
+    </linearGradient>
+    <radialGradient id="bgGlow" cx="50%" cy="47%" r="65%">
+      <stop offset="0" stop-color="#11112d"/>
+      <stop offset="1" stop-color="#050617"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="150" fill="url(#bgGlow)"/>
+  <!-- Left and right rising arms form the outer A silhouette. -->
+  <path d="M512 222
+    C493 222 479 240 464 263
+    L237 642
+    C211 686 207 718 224 752
+    L272 802
+    C278 808 287 805 291 798
+    L306 769
+    L283 724
+    C270 697 281 672 301 644
+    L493 382
+    C507 363 512 344 512 322 Z" fill="url(#leftOuter)"/>
+  <path d="M512 222
+    C531 222 545 240 560 263
+    L787 642
+    C813 686 817 718 800 752
+    L752 802
+    C746 808 737 805 733 798
+    L718 769
+    L741 724
+    C754 697 743 672 723 644
+    L531 382
+    C517 363 512 344 512 322 Z" fill="url(#rightOuter)"/>
+  <!-- Inner folded ribbons create the distinctive open, adaptive A shape. -->
+  <path d="M500 525
+    C475 541 436 566 393 594
+    L300 656
+    C267 679 253 712 262 750
+    L272 802
+    L455 660
+    C482 639 494 614 499 584 Z" fill="url(#leftInner)"/>
+  <path d="M524 525
+    C549 541 588 566 631 594
+    L724 656
+    C757 679 771 712 762 750
+    L752 802
+    L569 660
+    C542 639 530 614 525 584 Z" fill="url(#rightInner)"/>
+  <!-- Subtle inner highlights keep the mark dimensional without adding clutter. -->
+  <path d="M512 222 C493 222 479 240 464 263 L237 642" fill="none" stroke="#f0a1ff" stroke-opacity=".18" stroke-width="3" stroke-linecap="round"/>
+  <path d="M512 222 C531 222 545 240 560 263 L787 642" fill="none" stroke="#a7f7ff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
 </svg>

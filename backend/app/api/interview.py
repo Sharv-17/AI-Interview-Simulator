@@ -6,7 +6,7 @@ translate domain errors to HTTP (see api/errors.py). No interview rules live her
 
 from typing import Dict, Optional
 
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 
 from app.api.auth_deps import (
     get_optional_current_user,
@@ -78,6 +78,7 @@ def submit_answer(
     interview_id: str,
     request: AnswerSubmitRequest,
     response: Response,
+    http_request: Request,
     service: InterviewService = Depends(get_interview_service),
     _access: None = Depends(require_interview_access),
 ) -> AnswerSubmitResponse:
@@ -85,8 +86,16 @@ def submit_answer(
 
     200: saved and scored. 202: saved but NOT scored (evaluation pending/failed): no
     score and no competency change; use /answer/retry-evaluation.
+
+    The recorded answer time is the moment the request arrived (set by middleware),
+    not the moment it was stored, so permission checks and database latency cannot
+    add time to the candidate's answer.
     """
-    result = _run(lambda: service.submit_answer(interview_id, request))
+    result = _run(
+        lambda: service.submit_answer(
+            interview_id, request, received_at=getattr(http_request.state, "received_at", None)
+        )
+    )
     if result.evaluation_status != EvaluationStatus.COMPLETED:
         response.status_code = 202
     return result

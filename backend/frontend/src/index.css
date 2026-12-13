@@ -627,31 +627,31 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
 
 .choice-group {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  align-items: stretch;
 }
-.choice {
+/* Wins over the generic `.field label` block style, so the label and hint stack
+   inside the card instead of spilling out of it. */
+.choice-group .choice {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 4px;
+  box-sizing: border-box;
+  height: auto;
+  margin: 0;
   padding: 14px 16px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
+  font-weight: 400;
+  line-height: 1.4;
   cursor: pointer;
-  font-weight: 400 !important;
   transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 .choice:hover { border-color: #b9c1dd; }
-/* Wins over the generic `.field label` block style so the label and hint stack. */
-.choice-group .choice {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-bottom: 0;
-  font-weight: 400;
-}
 .choice input {
   position: absolute;
   opacity: 0;
@@ -749,6 +749,13 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
   background: var(--brand-soft);
   border: 1px solid #dcdcff;
   border-radius: 10px;
+}
+.timer-stopped {
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border-color: var(--line);
 }
 .timer-warn {
   color: var(--warn-ink);
@@ -1451,6 +1458,7 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
   .qa { padding: 20px; }
   .form-fields,
   .form-aside { padding: 20px; }
+  .choice-group { grid-template-columns: minmax(0, 1fr); }
   .margined { padding-left: 56px !important; }
   .margined::before { left: 40px; }
   .margin-number { left: 4px; width: 28px; font-size: 1rem; top: 22px; }

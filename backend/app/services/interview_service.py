@@ -101,7 +101,17 @@ class InterviewService:
 
     # -------------------------------------------------------------------- answers
 
-    def submit_answer(self, interview_id: str, request: AnswerSubmitRequest) -> AnswerSubmitResponse:
+    def submit_answer(
+        self, interview_id: str, request: AnswerSubmitRequest, received_at: Optional[datetime] = None
+    ) -> AnswerSubmitResponse:
+        """Record and score an answer.
+
+        `received_at` is when the HTTP request arrived, captured before the permission
+        check. It is the answer time and the deadline used, so the server's own
+        database waits are not charged to the candidate. Without it, the current
+        clock is used.
+        """
+        now = received_at or self._clock()
         with self._store.edit(interview_id) as session:
             record = session.record_answer(
                 request.question_id,
@@ -110,7 +120,7 @@ class InterviewService:
                 integrity_events=request.integrity_events,
                 answer_source=request.answer_source,
                 language=request.language,
-                now=self._clock(),
+                now=now,
             )
             self._evaluate(session, record)
             return self._response(session, record)
