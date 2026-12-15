@@ -3,11 +3,11 @@
   "rewrites": [
     {
       "source": "/api/v1/:path*",
-      "destination": "https://api.your-domain.com/api/v1/:path*"
+      "destination": "https://anvora-backend-9fa5.onrender.com/api/v1/:path*"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://api.your-domain.com/:path*"
+      "destination": "https://anvora-backend-9fa5.onrender.com/:path*"
     },
     {
       "source": "/((?!api/).*)",
