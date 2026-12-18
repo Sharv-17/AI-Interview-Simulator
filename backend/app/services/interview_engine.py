@@ -9,8 +9,8 @@ InterviewSession holds ALL the interview rules and is storage-agnostic:
 * Competency (theta) is updated ONLY inside apply_evaluation, exactly once per
   answer, and only for a completed evaluation. A pending or failed evaluation
   never touches competency.
-* Time: each question gets a limit (its estimated_time_seconds, else the default)
-  plus a grace period. The server clock is the only clock that counts. After
+* Time: each question gets the time limit of its OWN difficulty
+  (QUESTION_TIME_LIMITS_SECONDS) plus a grace period. The server clock is the only clock that counts. After
   limit + grace the answer is refused and the question is marked timed out.
 * Every change is also appended to `self.changes` (see domain_changes.py) so a
   database store can persist it transactionally; the memory store ignores them.
@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Mapping, Optional, Set
 
 from app import config
-from app.config import DEFAULT_QUESTION_TIME_LIMIT_SECONDS
+from app.config import question_time_limit_seconds
 from app.repositories.question_repository import question_repository  # noqa: F401  (tests patch via this module)
 from app.schemas.competency import CompetencyUpdate
 from app.schemas.evaluation import AnswerSource, CodingEvaluation, ConceptualEvaluation, EvaluationStatus
@@ -125,8 +125,12 @@ class InterviewSession:
             self._set_current_question(question, now)
 
     def _set_current_question(self, question: Question, now: datetime) -> None:
-        """Make a question current and start its server-side timer (recorded once)."""
-        limit = question.estimated_time_seconds or DEFAULT_QUESTION_TIME_LIMIT_SECONDS
+        """Make a question current and start its server-side timer (recorded once).
+
+        The limit follows THIS question's difficulty, which may differ from the
+        interview's starting difficulty because selection is adaptive.
+        """
+        limit = question_time_limit_seconds(question.difficulty)
         self.current_question_id = question.question_id
         self.asked_question_ids.append(question.question_id)
         self.question_assigned_at[question.question_id] = now

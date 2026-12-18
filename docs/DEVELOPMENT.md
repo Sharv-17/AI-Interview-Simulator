@@ -84,9 +84,10 @@ Without a configured provider, answers are still saved but not scored
 | `TRANSCRIPTION_TIMEOUT_SECONDS` | `60` | server wait before 504 |
 | `WHISPER_MODEL_SIZE` | `base.en` | `faster-whisper` model name |
 
-The per-question time limit is **not** an environment variable: it is the question's
-`estimated_time_seconds`, falling back to the constant
-`DEFAULT_QUESTION_TIME_LIMIT_SECONDS = 90` in `app/config.py`. Integrity caps (50 events per
+The per-question time limit is **not** an environment variable: it is set per difficulty in
+`QUESTION_TIME_LIMITS_SECONDS` in `app/config.py`: easy 100 s (1:40), medium 130 s (2:10),
+hard 180 s (3:00). The question's `estimated_time_seconds` is kept for information only and
+does not set the timer. Integrity caps (50 events per
 request, 2000 per interview) are constants.
 
 ### Accounts
@@ -197,8 +198,8 @@ The supported shape is one site: static frontend plus a proxied API.
    origin.
 3. Set `AUTH_COOKIE_SECURE=true`, leave `AUTH_COOKIE_DOMAIN` unset, and list the UI origin in
    `AUTH_ALLOWED_ORIGINS` (the proxy makes `Origin` differ from the API `Host`).
-4. Fill every `TODO_` in `backend/frontend/src/siteConfig.js`; `npm run check:launch` fails
-   while any remain.
+4. Check the identity and legal values in `backend/frontend/src/siteConfig.js`; `npm run
+   check:launch` fails if a `TODO_` placeholder is reintroduced there.
 5. Build the frontend (`npm run build`) and deploy `dist/` with `vercel.json`.
 6. Verify on the deployed origin: sign-in sets one `HttpOnly`, `Secure`, `SameSite=Lax`
    cookie; reload keeps the session; sign-out returns `401` on `/api/v1/auth/me`; an

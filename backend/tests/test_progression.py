@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from app import config
 from app.main import app
 from app.repositories.question_repository import question_repository
 from app.services import interview_engine as engine_module
@@ -88,7 +89,8 @@ def test_next_advances_to_a_new_question_and_restarts_the_timer():
     # The new question has its own, fresh timer.
     assert session.question_started_at > stale
     new_question = question_repository.get_by_id(body["current_question_id"])
-    assert session.question_time_limit_seconds == new_question.estimated_time_seconds
+    assert new_question is not None
+    assert session.question_time_limit_seconds == config.QUESTION_TIME_LIMITS_SECONDS[new_question.difficulty.value]
 
 
 def test_answer_after_advancing_applies_to_the_new_question_and_updates_competency_again():

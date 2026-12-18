@@ -52,6 +52,7 @@ export default function Interview() {
   const [actionError, setActionError] = useState('')
   const [transcribing, setTranscribing] = useState(false)
   const [voiceError, setVoiceError] = useState('')
+  const [pasteBlocked, setPasteBlocked] = useState(false)
 
   const questionIdRef = useRef(null)
   const autoSubmitted = useRef(false)
@@ -82,6 +83,7 @@ export default function Interview() {
         setFrozen(null)
         setActionError('')
         setVoiceError('')
+        setPasteBlocked(false)
         autoSubmitted.current = false
         expiryHandled.current = false
         resetIntegrity()
@@ -403,7 +405,11 @@ export default function Interview() {
               maxLength={MAX_ANSWER_CHARS}
               onChange={(e) => setAnswer(e.target.value)}
               onCopy={recordCopy}
-              onPaste={recordPaste}
+              onPaste={(e) => {
+                e.preventDefault()
+                recordPaste()
+                setPasteBlocked(true)
+              }}
               disabled={busy}
               spellCheck={!isCoding}
               placeholder={isCoding ? 'Write your code here' : 'Type your answer, or record it below and edit the transcript'}
@@ -412,6 +418,9 @@ export default function Interview() {
               {answer.length.toLocaleString()} / {MAX_ANSWER_CHARS.toLocaleString()} characters
               {usedVoice && '. Includes a voice transcript, so check it before submitting.'}
             </p>
+            {pasteBlocked && (
+              <p className="field-help" role="status">Pasting is not allowed here. Type your answer instead.</p>
+            )}
           </div>
 
           {canRecord && !isCoding && (

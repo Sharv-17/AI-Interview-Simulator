@@ -163,9 +163,9 @@ A failed progress request renders its own alert instead of looking like "no data
 `vite.config.js` keeps `changeOrigin: false` on purpose: the backend's CSRF check compares
 `Origin` with `Host`, so rewriting the host makes a same-origin sign-out look cross-site.
 
-`src/siteConfig.js` currently contains `TODO_` placeholders for the domain, operator,
-contact email, policy date, governing law, AI provider, database host and retention period.
-Until they are filled in, the legal pages display placeholders and `check:launch` fails.
+`src/siteConfig.js` holds the domain, operator, contact email, policy date, governing law,
+AI provider, database host and retention period shown in the footer and the legal pages.
+Keep them accurate: they are the site's public contact and legal identity.
 
 ## 9. Known frontend limitations
 

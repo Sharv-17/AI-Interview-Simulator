@@ -7,11 +7,22 @@ multiple places. Voice settings can be overridden with environment variables
 
 import os
 
-# Default per-question time limit, in seconds. Fixed for this MVP; a
-# later stage could make this per-question or configurable via
-# environment variables without changing any of the timing logic that
-# reads it.
-DEFAULT_QUESTION_TIME_LIMIT_SECONDS = 90
+# Per-question time limit, in seconds, for each interview difficulty. The
+# hardest level gives the longest time (3 minutes max). The question's
+# estimated_time_seconds is kept as-is and is not used for the timer.
+QUESTION_TIME_LIMITS_SECONDS = {
+    "easy": 100,  # 1:40
+    "medium": 130,  # 2:10
+    "hard": 180,  # 3:00
+}
+# Longest limit across all difficulties; fallback for an unknown difficulty.
+QUESTION_TIME_LIMIT_SECONDS = max(QUESTION_TIME_LIMITS_SECONDS.values())
+
+
+def question_time_limit_seconds(difficulty) -> int:
+    """Return the per-question limit (seconds) for a difficulty level."""
+    key = str(getattr(difficulty, "value", difficulty)).lower()
+    return QUESTION_TIME_LIMITS_SECONDS.get(key, QUESTION_TIME_LIMIT_SECONDS)
 
 
 def _env_str(name: str, default: str = "") -> str:
@@ -82,8 +93,8 @@ STORAGE_BACKEND = _env_str("STORAGE_BACKEND").lower()
 DATABASE_URL = _env_str("DATABASE_URL")
 
 # ---- Answer deadlines (Phase 4) ----------------------------------------------
-# A question's time limit is its estimated_time_seconds (DEFAULT_QUESTION_TIME_LIMIT_SECONDS
-# if the bank has none). An answer is accepted until limit + this grace period.
+# Every question gets its difficulty's time limit. An answer is accepted until
+# limit + this grace period.
 ANSWER_GRACE_SECONDS = _env_positive_int("ANSWER_GRACE_SECONDS", 15)
 
 # Longest accepted answer text / source code, in characters.

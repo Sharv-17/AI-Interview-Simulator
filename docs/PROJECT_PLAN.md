@@ -63,7 +63,7 @@ scheduled session.
 | --- | --- |
 | Question bank and retrieval | 827-question CSV → JSON pipeline, repository, public/private question schemas, review-status gating |
 | Answer lifecycle | Record-then-evaluate, duplicate protection, retries, timing metadata, progression rules |
-| Rubric evaluation | Provider abstraction (Anthropic, OpenAI-compatible), strict JSON schema, bounded retries, typed failures, backend-computed overall score |
+| Rubric evaluation | Provider abstraction (Groq via OpenAI-compatible Chat Completions, Anthropic Messages), strict JSON schema, bounded retries, typed failures, backend-computed overall score |
 | Competency state | Per-interview θ with EMA (α = 0.15), persisted `competency_history` |
 | Timer and integrity | Per-question limit plus grace, server-authoritative timing, client and server indicators |
 | Adaptive selection | H(θ), IDI, DifficultyFit, QScore, cold start, cooldown rotation, anti-streak guard, id-ordered tie groups with a seeded random final choice |
@@ -84,9 +84,9 @@ scheduled session.
   exercised, but no deployed environment has been checked; `vercel.json` and
   `src/siteConfig.js` still hold placeholder values, so a launch checklist run fails by
   design.
-- **Retention:** the privacy page states that interview data is deleted after
-  `retentionPeriod`, but no retention job exists. Either the copy or a deletion job must
-  change before launch.
+- **Retention:** the privacy page states that data is kept until the person asks for deletion,
+  which matches reality: there is no retention job and deletion is manual. Automatic expiry
+  would need a deletion job and an updated `retentionPeriod` before it could be promised.
 - **Rate limiting:** in-process. Behind several workers the effective limit multiplies; a
   restart clears counters.
 - **Reports:** complete for a single interview. There is no cross-interview comparison because
@@ -98,8 +98,8 @@ scheduled session.
 
 Ordered by dependency and value:
 
-1. **Real evaluator verification.** Exercise the Anthropic and OpenAI-compatible providers
-   against live APIs, measure latency and failure rates, and record the results.
+1. **Real evaluator verification.** Exercise the Groq (OpenAI-compatible) provider against
+   the live API, measure latency and failure rates, and record the results.
 2. **Calibrate or replace the adaptive baseline.** Collect answer data, test whether QScore
    ordering beats random or difficulty-only selection, and only then claim adaptation works.
 3. **Question generation** (if still wanted): generate candidates offline, review them, and

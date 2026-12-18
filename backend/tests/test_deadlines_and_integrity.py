@@ -68,12 +68,13 @@ def test_interview_state_exposes_limit_grace_deadline_and_countdown():
     state = client.get(f"/interview/{interview['interview_id']}").json()
     question = question_repository.get_by_id(interview["current_question_id"])
 
-    assert state["question_time_limit_seconds"] == question.estimated_time_seconds
+    easy_limit = config.QUESTION_TIME_LIMITS_SECONDS["easy"]
+    assert state["question_time_limit_seconds"] == easy_limit == 100
     assert state["grace_seconds"] == GRACE
     started = datetime.fromisoformat(state["question_started_at"])
     deadline = datetime.fromisoformat(state["deadline_at"])
-    assert (deadline - started).total_seconds() == question.estimated_time_seconds + GRACE
-    assert question.estimated_time_seconds - 5 <= state["seconds_remaining"] <= question.estimated_time_seconds
+    assert (deadline - started).total_seconds() == easy_limit + GRACE
+    assert easy_limit - 5 <= state["seconds_remaining"] <= easy_limit
     assert (state["question_state"], state["next_action"]) == ("active", "answer")
 
 
@@ -129,14 +130,20 @@ def test_the_grace_period_is_configurable(monkeypatch):
         )
 
 
-def test_a_question_without_an_estimate_falls_back_to_the_default_limit():
+def test_a_question_without_an_estimate_gets_the_difficulty_limit():
     session, t0 = _domain_session()
     bare = Question(
         question_id="X-1", question_text="Q?", topic="Algorithms", difficulty=DifficultyLevel.EASY,
         question_type=QuestionType.CONCEPTUAL, competency="Algorithms",
     )
     session._set_current_question(bare, t0)
-    assert session.question_time_limit_seconds == config.DEFAULT_QUESTION_TIME_LIMIT_SECONDS == 90
+    assert session.question_time_limit_seconds == config.QUESTION_TIME_LIMITS_SECONDS["easy"] == 100
+
+
+def test_hard_interview_gets_the_three_minute_limit():
+    t0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+    session = InterviewSession("Algorithms", DifficultyLevel.HARD, 3, now=t0)
+    assert session.question_time_limit_seconds == 180
 
 
 def test_a_late_answer_is_rejected_marks_the_question_timed_out_and_never_updates_competency():

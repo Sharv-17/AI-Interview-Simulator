@@ -1,4 +1,4 @@
-# AI Interview Simulator
+# Anvora
 
 A working adaptive technical-interview practice platform. A candidate picks a topic and a
 starting difficulty, answers timed questions by typing or speaking, and every answer is
@@ -20,7 +20,7 @@ interview history and competency progress.
 | --- | --- |
 | Question bank | 827 curated questions across 20 topics, 3 difficulties and 5 question types; 707 are servable (`reviewed`) |
 | Adaptive selection | `θ → H(θ) → IDI → DifficultyFit → QScore`, plus candidate-aware cooldown rotation and an anti-streak guard (α = 0.15) |
-| Answer evaluation | Rubric-based LLM evaluation (Anthropic or any OpenAI-compatible API) with strict structured output; no fallback score |
+| Answer evaluation | Rubric-based LLM evaluation on Groq (OpenAI-compatible API) with strict structured output; no fallback score |
 | Voice answers | Browser recording → `faster-whisper` transcription → editable transcript → normal answer submission (optional dependency) |
 | Timing | Per-question limit from the bank (90 s default) plus a grace period; the server clock is authoritative |
 | Integrity indicators | Client-reported copy/paste/tab-switch/focus-loss, plus server-side late/duplicate/fast-submission flags; never affect scoring |
@@ -35,7 +35,7 @@ interview history and competency progress.
 | Frontend | React 19, Vite 8, React Router 7, a small `fetch` wrapper, Recharts (report chunk only), lucide-react |
 | Backend | Python 3.11+, FastAPI, Pydantic 2, Uvicorn |
 | Persistence | PostgreSQL (JSONB) via SQLAlchemy 2 + Alembic; in-memory store for development and tests |
-| AI evaluation | Anthropic Messages API (forced tool call) or OpenAI-compatible Chat Completions (JSON mode) |
+| AI evaluation | Groq Chat Completions (OpenAI-compatible, JSON mode); Anthropic Messages API remains available through the same provider abstraction |
 | Speech-to-text | `faster-whisper` (optional, local) |
 | Auth | `argon2-cffi`, opaque session tokens hashed with SHA-256 |
 
@@ -48,7 +48,7 @@ flowchart LR
     API --> Engine["InterviewService +<br/>InterviewSession domain"]
     Engine --> Selector["question_selector<br/>adaptive_metrics"]
     Engine --> Evaluator["rubric_evaluator"]
-    Evaluator --> LLM["Anthropic /<br/>OpenAI-compatible"]
+    Evaluator --> LLM["Groq /<br/>OpenAI-compatible"]
     API --> STT["transcription_service<br/>faster-whisper"]
     Engine --> Store["InterviewStore"]
     Store --> Memory["MemoryInterviewStore<br/>dev + tests"]
@@ -170,8 +170,8 @@ The frontend has no test framework; its checks are `npm run lint`, `npm run buil
 - **Voice:** backend transcription is complete; quality is unmeasured and depends on
   installing `requirements-whisper.txt`. No communication metrics are derived from audio.
 - **Deployment:** proxy rules and cookie behaviour are documented and the dev-proxy flow
-  was exercised, but no deployed environment has been verified and `vercel.json` and
-  `src/siteConfig.js` still contain placeholder domains/values.
+  was exercised, but no deployed environment has been verified and `vercel.json` still
+  points at the placeholder API host.
 - **Rate limiting:** in-process only; the effective limit multiplies per worker and resets
   on restart.
 

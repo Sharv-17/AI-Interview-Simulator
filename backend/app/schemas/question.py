@@ -62,7 +62,7 @@ class Question(BaseModel):
     estimated_time_seconds: Optional[int] = Field(
         default=None,
         gt=0,
-        description="Suggested time to answer. Informational only; the server timer is a fixed default.",
+        description="Suggested time to answer. Informational only; the server timer is set by each question's difficulty.",
     )
     review_status: Optional[ReviewStatus] = None
     source: Optional[str] = None

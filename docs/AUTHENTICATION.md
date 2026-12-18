@@ -1,6 +1,6 @@
 # Account authentication
 
-Backend accounts for the AI Interview Simulator, added **without changing** the guest
+Backend accounts for Anvora, added **without changing** the guest
 interview experience, the candidate identity model, adaptive question selection, the
 candidate-aware cooldown rotation, timers or evaluation.
 

@@ -55,7 +55,7 @@ flowchart TB
     end
 
     subgraph External["External / optional"]
-        LLM["Anthropic or<br/>OpenAI-compatible API"]
+        LLM["Groq or<br/>OpenAI-compatible API"]
         WHISPER["faster-whisper<br/>(local model)"]
         DB[("PostgreSQL")]
     end
@@ -278,7 +278,8 @@ Domain specifics:
 
 | Integration | Status | Notes |
 | --- | --- | --- |
-| Anthropic Messages API | Implemented, not exercised live in this repository | Forced tool call; key from `ANTHROPIC_API_KEY` |
+| Groq (OpenAI-compatible) | Implemented; the provider Anvora uses | Chat Completions JSON mode; set `OPENAI_BASE_URL=https://api.groq.com/openai/v1` |
+| Anthropic Messages API | Implemented, not used by Anvora | Forced tool call; key from `ANTHROPIC_API_KEY` |
 | OpenAI-compatible Chat Completions | Implemented, not exercised live in this repository | JSON mode; needs `OPENAI_MODEL` |
 | `faster-whisper` | Implemented, optional install | Local model downloaded on first use; audio never leaves the server |
 | PostgreSQL | Implemented | Selected by `STORAGE_BACKEND=postgres`, or by `DATABASE_URL` when `STORAGE_BACKEND` is unset |

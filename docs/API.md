@@ -185,7 +185,7 @@ retried and the interview may advance.
   "feedback": "…",
   "strengths": ["…"],
   "weaknesses": ["…"],
-  "evaluator": "anthropic:claude-sonnet-5-5",
+  "evaluator": "openai_compatible:openai/gpt-oss-120b",
   "evaluation_status": "completed",
   "technical_score": 8,
   "relevance_score": 9,

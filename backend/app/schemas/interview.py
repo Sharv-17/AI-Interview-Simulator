@@ -81,7 +81,7 @@ class InterviewResponse(BaseModel):
     next_action: NextAction = NextAction.NONE
     question_started_at: Optional[datetime] = None
     question_time_limit_seconds: Optional[int] = Field(
-        default=None, description="Nominal time limit for the current question (its estimated time)."
+        default=None, description="Nominal time limit for the current question, set by that question's difficulty."
     )
     grace_seconds: Optional[int] = Field(default=None, description="Extra seconds an answer is still accepted.")
     deadline_at: Optional[datetime] = Field(

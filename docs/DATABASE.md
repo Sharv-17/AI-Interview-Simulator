@@ -280,8 +280,9 @@ leave a schema behind — drop `test_*` schemas by hand if that happens.
 
 ## 6. Data lifecycle and privacy notes
 
-- Interviews, answers and reports persist indefinitely; there is no retention job, despite
-  the privacy page's configurable `retentionPeriod` text in `src/siteConfig.js`.
+- Interviews, answers and reports persist indefinitely; there is no retention job. The privacy
+  page's `retentionPeriod` text in `src/siteConfig.js` therefore says they are kept until the
+  person asks for deletion, and deletion is manual.
 - Audio is never written to the database: it is validated, transcribed in memory/temporary
   storage and discarded.
 - Session tokens are stored only as SHA-256 hashes. `revoked_at` is a timestamp, so revoked

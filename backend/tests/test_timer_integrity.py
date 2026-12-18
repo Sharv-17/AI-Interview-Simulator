@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import DEFAULT_QUESTION_TIME_LIMIT_SECONDS
+from app.config import QUESTION_TIME_LIMIT_SECONDS, QUESTION_TIME_LIMITS_SECONDS
 from app.main import app
 from app.services.interview_engine import interview_engine
 from app.services.timer_service import check_timeout
@@ -26,20 +26,55 @@ def _start_algorithms_interview():
 # ---------------------------------------------------------------------------
 
 
-def test_default_time_limit_is_90_seconds():
-    """90s is now the FALLBACK, used only when a question has no estimated_time_seconds."""
-    assert DEFAULT_QUESTION_TIME_LIMIT_SECONDS == 90
+def test_time_limits_are_set_per_difficulty_with_a_three_minute_maximum():
+    assert QUESTION_TIME_LIMITS_SECONDS == {"easy": 100, "medium": 130, "hard": 180}
+    assert QUESTION_TIME_LIMIT_SECONDS == 180 == max(QUESTION_TIME_LIMITS_SECONDS.values())
 
 
-def test_time_limit_comes_from_the_questions_estimated_time():
+def test_each_difficulty_gets_its_own_timer_whatever_the_estimate():
     from app.repositories.question_repository import question_repository
 
-    interview = _start_algorithms_interview()
-    session = interview_engine.get_interview(interview["interview_id"])
-    question = question_repository.get_by_id(interview["current_question_id"])
-    assert question.estimated_time_seconds is not None
-    assert session.question_time_limit_seconds == question.estimated_time_seconds
-    assert interview["question_time_limit_seconds"] == question.estimated_time_seconds
+    for difficulty, expected in QUESTION_TIME_LIMITS_SECONDS.items():
+        interview = client.post(
+            "/interview/start",
+            json={"topic": "Algorithms", "difficulty": difficulty, "question_count": 3},
+        ).json()
+        session = interview_engine.get_interview(interview["interview_id"])
+        question = question_repository.get_by_id(interview["current_question_id"])
+        # The estimate is left untouched; only the timer is set by difficulty.
+        assert question.estimated_time_seconds is not None
+        assert session.question_time_limit_seconds == expected
+        assert interview["question_time_limit_seconds"] == expected
+        assert expected - 5 <= interview["seconds_remaining"] <= expected
+
+
+def test_timer_follows_the_current_question_difficulty_not_the_starting_difficulty():
+    """Adaptive selection can ask a different difficulty than the interview started with."""
+    from app.schemas.interview import DifficultyLevel, InterviewStatus
+    from app.schemas.question import Question, QuestionType
+    from app.services.interview_engine import InterviewSession
+
+    session = InterviewSession("Algorithms", DifficultyLevel.HARD, 3)
+    assert session.question_time_limit_seconds == 180
+
+    easy_question = Question(
+        question_id="X-EASY", question_text="Q?", topic="Algorithms", difficulty=DifficultyLevel.EASY,
+        question_type=QuestionType.CONCEPTUAL, competency="Algorithms",
+    )
+    session._set_current_question(easy_question, session.created_at)
+    assert session.question_time_limit_seconds == 100
+    assert session.to_response().question_time_limit_seconds == 100
+
+    session2 = InterviewSession("Algorithms", DifficultyLevel.EASY, 3)
+    assert session2.question_time_limit_seconds == 100
+    hard_question = Question(
+        question_id="X-HARD", question_text="Q?", topic="Algorithms", difficulty=DifficultyLevel.HARD,
+        question_type=QuestionType.CONCEPTUAL, competency="Algorithms",
+    )
+    session2._set_current_question(hard_question, session2.created_at)
+    assert session2.question_time_limit_seconds == 180
+    assert session2.to_response().question_time_limit_seconds == 180
+    assert session2.status == InterviewStatus.ACTIVE
 
 
 def test_question_start_time_is_recorded_correctly():

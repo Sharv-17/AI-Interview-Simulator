@@ -16,9 +16,6 @@ submission_reason.
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 
-from app.config import DEFAULT_QUESTION_TIME_LIMIT_SECONDS
-
-
 def elapsed_seconds(question_started_at: datetime, at: datetime) -> float:
     """Seconds between question_started_at and at. Never negative."""
     delta = (at - question_started_at).total_seconds()
@@ -27,7 +24,7 @@ def elapsed_seconds(question_started_at: datetime, at: datetime) -> float:
 
 def check_timeout(
     question_started_at: datetime,
-    time_limit_seconds: int = DEFAULT_QUESTION_TIME_LIMIT_SECONDS,
+    time_limit_seconds: int,
     at: Optional[datetime] = None,
 ) -> Tuple[bool, float]:
     """Return (timed_out, elapsed_seconds) as of `at` (defaults to now, UTC).
