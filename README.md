@@ -36,9 +36,14 @@ The system will consist of several major components:
 - Database
 - Analytics
 
+
 ## Project Status
 
-🚧 **Currently in development**
+🚀 **Live — Deployed for testing and active development**
+
+ANVORA is a cloud-hosted AI-powered technical interview simulator. The application includes adaptive question selection, AI-based answer evaluation, user authentication, interview management, and performance reports.
+
+**Live application:** https://anvora-dun.vercel.app
 
 ## Repository Structure
 
@@ -46,10 +51,32 @@ The system will consist of several major components:
 AI-Interview-Simulator/
 │
 ├── backend/
-├── frontend/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── services/
+│   │   └── main.py
+│   │
+│   ├── frontend/
+│   │   ├── src/
+│   │   ├── public/
+│   │   ├── scripts/
+│   │   ├── package.json
+│   │   └── vite.config.js
+│   │
+│   ├── migrations/
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── requirements-whisper.txt
+│   └── alembic.ini
+│
 ├── docs/
 │   └── PROJECT_PLAN.md
 │
 ├── .gitattributes
 ├── .gitignore
 └── README.md
+```
+
+*Note: The tree above is a high-level representation. Additional files and subdirectories are omitted for readability.*
