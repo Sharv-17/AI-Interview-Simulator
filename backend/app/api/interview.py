@@ -168,6 +168,20 @@ def advance_interview(
     return _run(lambda: service.advance(interview_id))
 
 
+@router.post("/{interview_id}/exit", response_model=InterviewResponse)
+def exit_interview(
+    interview_id: str,
+    service: InterviewService = Depends(get_interview_service),
+    _access: None = Depends(require_interview_access),
+) -> InterviewResponse:
+    """End an active interview early.
+
+    The interview becomes terminal (status "exited") and can never be continued.
+    Only answers already submitted and evaluated count towards its report.
+    """
+    return _run(lambda: service.exit_interview(interview_id))
+
+
 @router.post("/{interview_id}/integrity-events", response_model=IntegrityEventsResponse)
 def report_integrity_events(
     interview_id: str,

@@ -7,9 +7,9 @@ any further ownership check.
 
 from typing import List
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
-from app.api.auth_deps import require_authenticated_user
+from app.api.auth_deps import enforce_csrf, require_authenticated_user
 from app.api.errors import http_error_for
 from app.schemas.candidate import CandidateView, InterviewSummary
 from app.services.auth_errors import AccountResourceMissing
@@ -63,5 +63,25 @@ def my_interviews(
     user: UserRecord = Depends(require_authenticated_user),
     interviews: InterviewService = Depends(get_interview_service),
 ) -> List[InterviewSummary]:
-    """Interview sessions of the signed-in account's candidate, oldest first."""
+    """Interview sessions of the signed-in account's candidate, newest first."""
     return _run(lambda: interviews.list_interviews(_candidate_id(user)))
+
+
+@router.delete(
+    "/interviews/me",
+    status_code=204,
+    summary="Clear my interviews",
+    responses={401: {"description": "No valid session."}},
+)
+def clear_my_interviews(
+    user: UserRecord = Depends(require_authenticated_user),
+    interviews: InterviewService = Depends(get_interview_service),
+    _csrf: None = Depends(enforce_csrf),
+) -> Response:
+    """Delete every interview of the signed-in account's candidate.
+
+    Answers, reports and progress history are removed with them. The account,
+    its candidate record and its login session are kept.
+    """
+    _run(lambda: interviews.clear_interviews(_candidate_id(user)))
+    return Response(status_code=204)

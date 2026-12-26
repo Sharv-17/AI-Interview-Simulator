@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Mic, Square } from 'lucide-react'
+import { LogOut, Mic, Square } from 'lucide-react'
 import { api } from '../api/client.js'
 import EvaluationPanel from '../components/EvaluationPanel.jsx'
 import { useCountdown } from '../hooks/useCountdown.js'
@@ -9,6 +9,7 @@ import { useVoiceRecorder, voiceSupported } from '../hooks/useVoiceRecorder.js'
 import usePageTitle from '../hooks/usePageTitle.js'
 import { DIFFICULTY_LABELS, QUESTION_TYPE_LABELS, formatClock } from '../lib/format.js'
 import { MAX_ANSWER_CHARS, MAX_RECORDING_SECONDS } from '../siteConfig.js'
+import { useSession } from '../lib/session.js'
 
 const CODING_LANGUAGES = [
   { value: 'python', label: 'Python' },
@@ -35,6 +36,7 @@ export default function Interview() {
   const { id } = useParams()
   usePageTitle('Interview')
   const navigate = useNavigate()
+  const { user } = useSession()
 
   const [interview, setInterview] = useState(null)
   const [question, setQuestion] = useState(null)
@@ -53,6 +55,8 @@ export default function Interview() {
   const [transcribing, setTranscribing] = useState(false)
   const [voiceError, setVoiceError] = useState('')
   const [pasteBlocked, setPasteBlocked] = useState(false)
+  const [confirmExit, setConfirmExit] = useState(false)
+  const [exiting, setExiting] = useState(false)
 
   const questionIdRef = useRef(null)
   const autoSubmitted = useRef(false)
@@ -70,6 +74,11 @@ export default function Interview() {
   const applyInterview = useCallback(
     async (data) => {
       if (data.status === 'completed' || data.next_action === 'completed') {
+        navigate(`/report/${id}`, { replace: true })
+        return
+      }
+      // An exited interview is terminal. Its report opens; it can never be resumed.
+      if (data.status === 'exited' || data.next_action === 'exited') {
         navigate(`/report/${id}`, { replace: true })
         return
       }
@@ -269,6 +278,26 @@ export default function Interview() {
     }, 1500)
   }, [answering, hardLeft, busy, drainIntegrity, flushEvents, refresh, stopRecording])
 
+  // ---- exit -----------------------------------------------------------------------
+
+  async function handleExit() {
+    setExiting(true)
+    setActionError('')
+    stopRecording()
+    try {
+      await flushEvents(drainIntegrity())
+      await api.exitInterview(id)
+      setConfirmExit(false)
+      navigate(user ? '/dashboard' : '/', { replace: true })
+    } catch (err) {
+      setConfirmExit(false)
+      if (err.status === 409) await refresh().catch(() => {})
+      else setActionError(err.message)
+    } finally {
+      setExiting(false)
+    }
+  }
+
   // ---- render ---------------------------------------------------------------------
 
   // An account-owned interview answers 401 without its owner's session. Guest
@@ -360,6 +389,16 @@ export default function Interview() {
       </aside>
 
       <div className="interview-main">
+      <div className="interview-exit-row">
+        <button
+          type="button"
+          className="btn btn-primary btn-exit"
+          onClick={() => setConfirmExit(true)}
+          disabled={busy || exiting || transcribing}
+        >
+          <LogOut size={16} aria-hidden="true" /> Exit interview
+        </button>
+      </div>
       <section className="question-card margined" aria-labelledby="question-text">
         <span className="margin-number" aria-hidden="true">{interview.current_question}.</span>
         <p className="question-meta">
@@ -491,7 +530,7 @@ export default function Interview() {
             <>
               <h2>Your score</h2>
               {evaluation ? (
-                <EvaluationPanel evaluation={evaluation} competencyUpdate={result?.competency_update} />
+                <EvaluationPanel evaluation={evaluation} />
               ) : (
                 <p className="muted">Your answer was scored. The details are in your report.</p>
               )}
@@ -511,6 +550,32 @@ export default function Interview() {
         </section>
       )}
       </div>
+
+      {confirmExit && (
+        <div className="modal-backdrop">
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-desc">
+            <h2 id="exit-title">Do you really want to exit?</h2>
+            <p id="exit-desc">
+              You cannot continue this interview after you exit. Only answers you already submitted and that were
+              scored will appear in your report.
+            </p>
+            <div className="actions">
+              <button type="button" className="btn btn-primary" onClick={handleExit} disabled={exiting}>
+                {exiting ? 'Exiting' : 'Yes'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setConfirmExit(false)}
+                disabled={exiting}
+                autoFocus
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

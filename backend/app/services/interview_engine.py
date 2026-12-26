@@ -514,6 +514,21 @@ class InterviewSession:
         self.question_time_limit_seconds = None
         self.changes.append(ch.InterviewCompleted(at=now))
 
+    def exit_interview(self, now: Optional[datetime] = None) -> None:
+        """End an active interview early. Terminal: it can never be resumed.
+
+        Only answers already submitted and evaluated count towards the report;
+        the current unanswered question is simply dropped.
+        """
+        now = now or utcnow()
+        if self.status != InterviewStatus.ACTIVE:
+            raise InterviewNotActiveError()
+        self.status = InterviewStatus.EXITED
+        self.current_question_id = None
+        self.question_started_at = None
+        self.question_time_limit_seconds = None
+        self.changes.append(ch.InterviewExited(at=now))
+
     # --------------------------------------------------------------------- views
 
     def question_state(self) -> Optional[QuestionState]:
@@ -536,6 +551,8 @@ class InterviewSession:
         now = now or utcnow()
         if self.status == InterviewStatus.COMPLETED:
             return NextAction.COMPLETED
+        if self.status == InterviewStatus.EXITED:
+            return NextAction.EXITED
         state = self.question_state()
         if state is None:
             return NextAction.NONE
@@ -613,6 +630,19 @@ class InterviewEngine:
     def sessions(self) -> List[InterviewSession]:
         with self._guard:
             return list(self._sessions.values())
+
+    def delete_sessions(self, candidate_id: str) -> int:
+        """Remove every in-memory interview of one candidate. Returns how many were removed."""
+        with self._guard:
+            ids = [
+                interview_id
+                for interview_id, session in self._sessions.items()
+                if session.candidate_id == candidate_id
+            ]
+            for interview_id in ids:
+                self._sessions.pop(interview_id, None)
+                self._locks.pop(interview_id, None)
+        return len(ids)
 
 
 # Shared in-memory engine (used by MemoryInterviewStore).

@@ -24,6 +24,7 @@ class InterviewStatus(str, Enum):
 
     ACTIVE = "active"
     COMPLETED = "completed"
+    EXITED = "exited"  # ended early by the candidate; terminal, never resumable
 
 
 class QuestionState(str, Enum):
@@ -43,6 +44,7 @@ class NextAction(str, Enum):
     RETRY_EVALUATION = "retry_evaluation"
     ADVANCE = "advance"  # call POST /interview/{id}/next
     COMPLETED = "completed"
+    EXITED = "exited"  # ended early by the candidate; show the report, do not answer
     NONE = "none"  # no question could be assigned (e.g. unknown topic)
 
 

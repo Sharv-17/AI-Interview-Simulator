@@ -41,7 +41,7 @@ function MarkRing() {
 }
 
 // Shows one scored answer. `evaluation` is a ConceptualEvaluation or CodingEvaluation.
-export default function EvaluationPanel({ evaluation, competencyUpdate }) {
+export default function EvaluationPanel({ evaluation }) {
   if (!evaluation) return null
   const hasCriteria = typeof evaluation.technical_score === 'number'
   const max = evaluation.max_score || 10
@@ -87,13 +87,6 @@ export default function EvaluationPanel({ evaluation, competencyUpdate }) {
         <List title="Incorrect statements" items={evaluation.incorrect_concepts} mark="wrong" />
       </div>
 
-      {competencyUpdate && (
-        <p className="muted small">
-          Estimated level in {competencyUpdate.competency} moved from{' '}
-          {competencyUpdate.previous_theta.toFixed(2)} to {competencyUpdate.new_theta.toFixed(2)} (scale 0 to 1).
-        </p>
-      )}
-      {evaluation.evaluator && <p className="muted small">Scored by: {evaluation.evaluator}</p>}
     </div>
   )
 }

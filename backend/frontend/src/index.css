@@ -702,6 +702,45 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
   padding-bottom: 64px;
 }
 .interview-main { min-width: 0; }
+.interview-exit-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+.btn-exit {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+
+/* Exit confirmation dialog */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 16, 37, 0.45);
+}
+.modal {
+  width: min(100%, 440px);
+  padding: 26px 28px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg, 0 24px 60px -20px rgba(18, 16, 37, 0.45));
+}
+.modal h2 {
+  margin: 0 0 10px;
+  font-size: 1.375rem;
+}
+.modal p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.modal .actions { margin: 20px 0 8px; }
 .interview-rail {
   grid-column: 2;
   grid-row: 1;
@@ -1257,7 +1296,7 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin: 0 0 28px;
 }
@@ -1301,6 +1340,19 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
 .panel-head { margin-bottom: 16px; }
 .panel-head h2 { font-size: 1.25rem; margin: 0 0 4px; }
 .panel-head p { margin: 0; }
+.panel-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.panel-head-row h2 { margin: 0; }
+.btn-clear {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
 .panel .table { border-left: none; border-right: none; }
 
 .empty-state {
@@ -1337,6 +1389,11 @@ textarea[aria-invalid='true'] { border-color: #c9536d; }
   border-color: #f3ddb2;
   background: var(--amber-soft);
   color: var(--warn-ink);
+}
+.status-exited {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink-2);
 }
 
 .explainer { margin-top: 18px; font-size: 0.9375rem; }

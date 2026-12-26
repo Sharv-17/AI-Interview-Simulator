@@ -87,7 +87,7 @@ columns.
 | `difficulty` | varchar(16) | not null |
 | `question_count` | integer | not null, check `>= 1` |
 | `current_question` | integer | not null |
-| `status` | varchar(16) | not null, check in (`active`, `completed`) |
+| `status` | varchar(16) | not null, check in (`active`, `completed`, `exited`) |
 | `current_question_id` | varchar(64) | nullable, FK → `questions.question_id` |
 | `question_started_at` | timestamptz | nullable |
 | `question_time_limit_seconds` | integer | nullable |

@@ -87,9 +87,14 @@ export default function Report() {
         </button>
       </div>
 
-      {interview.status !== 'completed' && (
+      {interview.status === 'active' && (
         <div className="alert alert-warn no-print" role="status">
           This interview is still in progress. <Link to={`/interview/${interview.interview_id}`}>Continue it</Link>
+        </div>
+      )}
+      {interview.status === 'exited' && (
+        <div className="alert alert-warn no-print" role="status">
+          This interview was exited before it was completed. It cannot be continued.
         </div>
       )}
 
@@ -111,7 +116,7 @@ export default function Report() {
         <section className="report-section">
           <h2>Estimated level by area</h2>
           <p className="muted small">
-            A rough estimate from 0 to 1 that starts at 0.50 and moves 15% of the way toward each answer&apos;s score.
+            A rough estimate from 0 to 10 that starts at 5.0 and moves 15% of the way toward each answer&apos;s score.
             It reflects this interview only.
           </p>
           <table className="table">
@@ -130,7 +135,7 @@ export default function Report() {
                     <span className="meter meter-inline" aria-hidden="true">
                       <span className="meter-fill" style={{ width: `${c.theta * 100}%` }} />
                     </span>
-                    {c.theta.toFixed(2)}
+                    {(c.theta * 10).toFixed(1)} / 10
                   </td>
                   <td>{c.questions_attempted}</td>
                 </tr>
@@ -166,7 +171,7 @@ export default function Report() {
                     {a.timed_out && ' (sent during the extra time)'}
                   </p>
                   {a.evaluation_status === 'completed' && a.evaluation ? (
-                    <EvaluationPanel evaluation={a.evaluation} competencyUpdate={a.competency_update} />
+                    <EvaluationPanel evaluation={a.evaluation} />
                   ) : (
                     <p className="muted">Score: {formatScore(null)}</p>
                   )}

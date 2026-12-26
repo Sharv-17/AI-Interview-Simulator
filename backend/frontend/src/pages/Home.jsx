@@ -166,7 +166,6 @@ export default function Home() {
                     <td>{DIFFICULTY_LABELS[s.difficulty] || s.difficulty}</td>
                     <td>{s.questionCount}</td>
                     <td className="table-links">
-                      <Link to={`/interview/${s.id}`}>Continue</Link>
                       <Link to={`/report/${s.id}`}>Report</Link>
                     </td>
                   </tr>

@@ -88,6 +88,12 @@ class InterviewService:
             session.advance_to_next_question(self._clock())
             return session.to_response(self._clock())
 
+    def exit_interview(self, interview_id: str) -> InterviewResponse:
+        """End an active interview early. Terminal: it cannot be continued or answered."""
+        with self._store.edit(interview_id) as session:
+            session.exit_interview(self._clock())
+            return session.to_response(self._clock())
+
     def ensure_can_answer(self, interview_id: str, question_id: str) -> None:
         """Used before accepting audio: same rules (and deadline) as answering."""
         with self._store.edit(interview_id) as session:
@@ -193,6 +199,9 @@ class InterviewService:
 
     def list_interviews(self, candidate_id: str) -> List[InterviewSummary]:
         return self._store.list_interviews(candidate_id)
+
+    def clear_interviews(self, candidate_id: str) -> int:
+        return self._store.clear_interviews(candidate_id)
 
     def competency_history(self, candidate_id: str) -> List[CompetencyHistoryEntry]:
         return self._store.competency_history(candidate_id)

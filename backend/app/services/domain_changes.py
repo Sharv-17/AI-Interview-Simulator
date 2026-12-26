@@ -85,6 +85,11 @@ class InterviewCompleted:
     at: datetime
 
 
+@dataclass
+class InterviewExited:
+    at: datetime
+
+
 Change = Union[
     QuestionAssigned,
     QuestionTimedOut,
@@ -93,4 +98,5 @@ Change = Union[
     EvaluationFailed,
     IntegrityLogged,
     InterviewCompleted,
+    InterviewExited,
 ]

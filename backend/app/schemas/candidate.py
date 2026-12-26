@@ -35,6 +35,9 @@ class InterviewSummary(BaseModel):
     question_count: int
     current_question: int
     status: InterviewStatus
+    evaluated_count: int = Field(
+        default=0, ge=0, description="Answers submitted and evaluated in this interview."
+    )
     created_at: datetime
     completed_at: Optional[datetime] = None
 

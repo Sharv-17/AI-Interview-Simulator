@@ -5,7 +5,7 @@ import usePageTitle from '../hooks/usePageTitle.js'
 import { DIFFICULTY_LABELS, formatDateTime } from '../lib/format.js'
 import { useSession } from '../lib/session.js'
 
-const STATUS_LABELS = { active: 'In progress', completed: 'Completed' }
+const STATUS_LABELS = { active: 'In progress', completed: 'Completed', exited: 'Exited' }
 
 export default function Dashboard() {
   usePageTitle('Dashboard')
@@ -16,6 +16,8 @@ export default function Dashboard() {
   const [history, setHistory] = useState([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [historyError, setHistoryError] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearing, setClearing] = useState(false)
 
   // Real history from the server, scoped to this account's candidate.
   useEffect(() => {
@@ -85,15 +87,36 @@ export default function Dashboard() {
         competency_id: competencyId,
         theta,
         answers: area.total,
-        // One answer moves the estimate toward that score; it is not a trend.
-        change: run.length >= 2 ? theta - run[0].previous_theta : null,
+        // Movement inside that interview: from its starting estimate (old) to the
+        // latest scored answer. One answer is enough to show the change.
+        change: theta - run[0].previous_theta,
       }
     })
     .sort((a, b) => a.competency_id.localeCompare(b.competency_id))
   const scoredAnswers = history.length
 
-  const completed = interviews.filter((item) => item.status === 'completed').length
-  const inProgress = interviews.filter((item) => item.status === 'active').length
+  // Newest first. An exited interview with nothing submitted and evaluated is not listed.
+  const listed = interviews
+    .filter((item) => item.status !== 'exited' || (item.evaluated_count || 0) > 0)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  const completed = listed.filter((item) => item.status === 'completed').length
+
+  async function handleClearInterviews() {
+    setClearing(true)
+    setError('')
+    try {
+      await api.auth.clearInterviews()
+      setInterviews([])
+      setHistory([])
+      setHistoryError('')
+      setConfirmClear(false)
+    } catch (err) {
+      setError(err.message)
+      setConfirmClear(false)
+    } finally {
+      setClearing(false)
+    }
+  }
 
   return (
     <div className="container section dashboard">
@@ -111,15 +134,11 @@ export default function Dashboard() {
       <dl className="stats" aria-busy={loading || historyLoading}>
         <div>
           <dt>Interviews started</dt>
-          <dd>{loading ? '-' : interviews.length}</dd>
+          <dd>{loading ? '-' : listed.length}</dd>
         </div>
         <div>
           <dt>Completed</dt>
           <dd>{loading ? '-' : completed}</dd>
-        </div>
-        <div>
-          <dt>In progress</dt>
-          <dd>{loading ? '-' : inProgress}</dd>
         </div>
         <div>
           <dt>Answers scored</dt>
@@ -128,21 +147,31 @@ export default function Dashboard() {
       </dl>
 
       <section className="panel" aria-labelledby="interviews-heading">
-        <div className="panel-head">
+        <div className="panel-head panel-head-row">
           <h2 id="interviews-heading">Your interviews</h2>
+          {listed.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-clear"
+              onClick={() => setConfirmClear(true)}
+              disabled={clearing}
+            >
+              Clear interviews
+            </button>
+          )}
         </div>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         {!error && loading && <p className="muted">Loading your interviews</p>}
 
-        {!error && !loading && interviews.length === 0 && (
+        {!error && !loading && listed.length === 0 && (
           <div className="empty-state">
             <p>You have not started an interview yet. Your interviews and reports will be listed here.</p>
             <Link to="/start" className="btn btn-secondary">Start your first interview</Link>
           </div>
         )}
 
-        {!error && interviews.length > 0 && (
+        {!error && listed.length > 0 && (
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -150,18 +179,22 @@ export default function Dashboard() {
                   <th scope="col">Started</th>
                   <th scope="col">Topic</th>
                   <th scope="col">Difficulty</th>
-                  <th scope="col">Question</th>
+                  <th scope="col">Questions</th>
                   <th scope="col">Status</th>
                   <th scope="col"><span className="visually-hidden">Links</span></th>
                 </tr>
               </thead>
               <tbody>
-                {interviews.map((interview) => (
+                {listed.map((interview) => (
                   <tr key={interview.interview_id}>
                     <td className="nowrap">{formatDateTime(interview.created_at)}</td>
                     <td>{interview.topic}</td>
                     <td>{DIFFICULTY_LABELS[interview.difficulty] || interview.difficulty}</td>
-                    <td className="nowrap">{interview.current_question} of {interview.question_count}</td>
+                    <td className="nowrap">
+                      {interview.status === 'exited'
+                        ? `${interview.evaluated_count || 0} submitted and evaluated`
+                        : `${interview.current_question} of ${interview.question_count}`}
+                    </td>
                     <td>
                       <span className={`status status-${interview.status}`}>
                         {STATUS_LABELS[interview.status] || interview.status}
@@ -185,7 +218,7 @@ export default function Dashboard() {
         <div className="panel-head">
           <h2 id="progress-heading">Progress by area</h2>
           <p className="muted small">
-            Your estimated level in each area, from 0 to 1, taken from the most recent interview that covered it.
+            Your estimated level in each area, from 0 to 10, taken from the most recent interview that covered it.
           </p>
         </div>
 
@@ -221,15 +254,11 @@ export default function Dashboard() {
                       <span className="meter meter-inline" aria-hidden="true">
                         <span className="meter-fill" style={{ width: `${area.theta * 100}%` }} />
                       </span>
-                      {area.theta.toFixed(2)}
+                      {(area.theta * 10).toFixed(1)} / 10
                     </td>
                     <td>{area.answers}</td>
                     <td>
-                      {area.change === null ? (
-                        <span className="muted small">Needs 2 or more answers</span>
-                      ) : (
-                        `${area.change >= 0 ? '+' : ''}${area.change.toFixed(2)}`
-                      )}
+                      {`${area.change >= 0 ? '+' : ''}${(area.change * 10).toFixed(1)}`}
                     </td>
                   </tr>
                 ))}
@@ -241,10 +270,10 @@ export default function Dashboard() {
         <details className="explainer">
           <summary>How is this estimated?</summary>
           <p>
-            Each interview starts every area at 0.50. After each scored answer, the estimate moves 15% of the way
+            Each interview starts every area at 5.0 out of 10. After each scored answer, the estimate moves 15% of the way
             toward that answer&apos;s score. Estimates are kept per interview and do not carry over between
-            interviews, so the change column shows movement inside the most recent interview only. These are rough
-            estimates, not a verdict on your ability.
+            interviews, so the change column compares the latest scored answer with the estimate before it in the
+            most recent interview. These are rough estimates, not a verdict on your ability.
           </p>
         </details>
       </section>
@@ -253,6 +282,31 @@ export default function Dashboard() {
         Guest interviews started on this device are not saved to your account. You can find them on the{' '}
         <Link to="/guest">guest page</Link>.
       </p>
+
+      {confirmClear && (
+        <div className="modal-backdrop">
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="clear-title" aria-describedby="clear-desc">
+            <h2 id="clear-title">Clear all interviews?</h2>
+            <p id="clear-desc">
+              This removes every interview, report and score from your account. This cannot be undone.
+            </p>
+            <div className="actions">
+              <button type="button" className="btn btn-primary" onClick={handleClearInterviews} disabled={clearing}>
+                {clearing ? 'Clearing' : 'Yes'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setConfirmClear(false)}
+                disabled={clearing}
+                autoFocus
+              >
+                No
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

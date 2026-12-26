@@ -682,3 +682,92 @@ def test_guest_history_is_not_in_an_account_dashboard(client, auth):
     register(client, email)
     login(client, email)
     assert client.get("/api/v1/interviews/me").json() == []
+
+
+# -------------------------------------------------------------------------- exit
+
+
+def test_exiting_an_interview_ends_it_and_blocks_continuing(client):
+    created = start_interview(client, question_count=2)
+    interview_id = created.json()["interview_id"]
+    question_id = created.json()["current_question_id"]
+
+    exited = client.post(f"/interview/{interview_id}/exit")
+    assert exited.status_code == 200
+    assert exited.json()["status"] == "exited"
+    assert exited.json()["next_action"] == "exited"
+    assert client.get(f"/interview/{interview_id}").json()["status"] == "exited"
+
+    # Terminal: no answer, advance or second exit is accepted.
+    assert client.post(
+        f"/interview/{interview_id}/answer",
+        json={"question_id": question_id, "answer_text": "A complete answer " * 6},
+    ).status_code == 409
+    assert client.post(f"/interview/{interview_id}/next").status_code == 409
+    assert client.post(f"/interview/{interview_id}/exit").status_code == 409
+
+    report = client.get(f"/interview/{interview_id}/report")
+    assert report.status_code == 200
+    assert report.json()["interview"]["status"] == "exited"
+    assert report.json()["answers"] == []
+
+
+def test_dashboard_hides_an_exited_interview_with_no_evaluated_answer(auth):
+    owner, _ = _signed_in()
+    candidate_id = owner.get("/api/v1/candidates/me").json()["candidate_id"]
+
+    empty = start_interview(owner, candidate_id, question_count=1).json()
+    scored = start_interview(owner, candidate_id, question_count=1).json()
+
+    # Newest first.
+    history = owner.get("/api/v1/interviews/me").json()
+    assert [entry["interview_id"] for entry in history] == [scored["interview_id"], empty["interview_id"]]
+
+    # Exit with no evaluated answer: hidden from the dashboard list.
+    assert owner.post(f"/interview/{empty['interview_id']}/exit").status_code == 200
+    history = owner.get("/api/v1/interviews/me").json()
+    assert [entry["interview_id"] for entry in history] == [scored["interview_id"]]
+
+    # Submit and score one answer, then exit: listed with only that count.
+    answer = owner.post(
+        f"/interview/{scored['interview_id']}/answer",
+        json={
+            "question_id": scored["current_question_id"],
+            "answer_text": "A complete answer " * 6,
+        },
+    )
+    assert answer.status_code == 200
+    assert owner.post(f"/interview/{scored['interview_id']}/exit").status_code == 200
+
+    history = owner.get("/api/v1/interviews/me").json()
+    assert len(history) == 1
+    assert history[0]["interview_id"] == scored["interview_id"]
+    assert history[0]["status"] == "exited"
+    assert history[0]["evaluated_count"] == 1
+
+
+def test_clearing_interviews_removes_the_accounts_whole_history(auth):
+    owner, _ = _signed_in()
+    candidate_id = owner.get("/api/v1/candidates/me").json()["candidate_id"]
+    first = start_interview(owner, candidate_id, question_count=1).json()
+    second = start_interview(owner, candidate_id, question_count=1).json()
+    answer = owner.post(
+        f"/interview/{first['interview_id']}/answer",
+        json={"question_id": first["current_question_id"], "answer_text": "A complete answer " * 6},
+    )
+    assert answer.status_code == 200
+
+    # Another account's interview must survive the clear.
+    other, _ = _signed_in()
+    other_candidate = other.get("/api/v1/candidates/me").json()["candidate_id"]
+    kept = start_interview(other, other_candidate, question_count=1).json()
+
+    assert owner.delete("/api/v1/interviews/me").status_code == 204
+    assert owner.get("/api/v1/interviews/me").json() == []
+    assert owner.get(f"/candidates/{candidate_id}/competency-history").json() == []
+    assert owner.get(f"/interview/{first['interview_id']}/report").status_code == 404
+    assert owner.get(f"/interview/{second['interview_id']}/report").status_code == 404
+
+    assert [entry["interview_id"] for entry in other.get("/api/v1/interviews/me").json()] == [
+        kept["interview_id"]
+    ]

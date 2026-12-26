@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useSession } from '../lib/session.js'
 import { site } from '../siteConfig.js'
 
 export default function Layout() {
   const year = new Date().getFullYear()
   const navigate = useNavigate()
+  const location = useLocation()
   const { user, signOut } = useSession()
   const [signOutError, setSignOutError] = useState('')
 
@@ -22,15 +23,25 @@ export default function Layout() {
     }
     navigate('/', { replace: true })
   }
+  // During an interview the logo must not take the candidate away from it.
+  const inInterview = /^\/interview\/[^/]+/.test(location.pathname)
+  const brand = (
+    <>
+      <img src="/favicon.svg" alt="" width="24" height="24" />
+      <span>{site.name}</span>
+    </>
+  )
+
   return (
     <div className="page">
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
         <div className="container header-inner">
-          <Link to="/" className="brand">
-            <img src="/favicon.svg" alt="" width="24" height="24" />
-            <span>{site.name}</span>
-          </Link>
+          {inInterview ? (
+            <span className="brand">{brand}</span>
+          ) : (
+            <Link to="/" className="brand">{brand}</Link>
+          )}
           <nav aria-label="Main">
             <NavLink to="/start" className="nav-link">Start an interview</NavLink>
             {user ? (

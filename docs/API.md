@@ -20,6 +20,7 @@ rewrite strip before forwarding, except `/api/v1/*`, which keeps its prefix.
 | POST | `/interview/{interview_id}/answer/retry-evaluation` | interview access rule¹ | `200` / `202` |
 | POST | `/interview/{interview_id}/transcribe` | interview access rule¹ | `200` transcript |
 | POST | `/interview/{interview_id}/next` | interview access rule¹ | `200` interview |
+| POST | `/interview/{interview_id}/exit` | interview access rule¹ | `200` interview (status `exited`, terminal) |
 | POST | `/interview/{interview_id}/integrity-events` | interview access rule¹ | `200` count |
 | GET | `/interview/{interview_id}/competency` | interview access rule¹ | `200` map of competency states |
 | GET | `/interview/{interview_id}/report` | interview access rule¹ | `200` report |
@@ -59,7 +60,8 @@ session: missing → `401`, other account → `404 Candidate not found`.
 | POST | `/api/v1/auth/logout` | cookie, same-origin | `204` |
 | GET | `/api/v1/auth/me` | cookie | `200` user |
 | GET | `/api/v1/candidates/me` | cookie | `200` the account's candidate |
-| GET | `/api/v1/interviews/me` | cookie | `200` array, oldest first |
+| GET | `/api/v1/interviews/me` | cookie | `200` array, newest first |
+| DELETE | `/api/v1/interviews/me` | cookie | `204`, deletes all interviews, reports and scores of the account |
 
 ### Operational
 
@@ -95,10 +97,10 @@ session: missing → `401`, other account → `404 Candidate not found`.
   "question_count": 5,
   "current_question": 1,
   "current_question_id": "SWQ-0123",
-  "status": "active | completed",
+  "status": "active | completed | exited",
   "candidate_id": "uuid or null",
   "question_state": "active | evaluation_pending | evaluation_failed | evaluated | timed_out | null",
-  "next_action": "answer | retry_evaluation | advance | completed | none",
+  "next_action": "answer | retry_evaluation | advance | completed | exited | none",
   "question_started_at": "2026-11-27T10:00:00Z",
   "question_time_limit_seconds": 90,
   "grace_seconds": 15,

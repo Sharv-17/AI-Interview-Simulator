@@ -24,7 +24,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
-from sqlalchemy import create_engine, func, select, text, update
+from sqlalchemy import create_engine, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -333,6 +333,7 @@ class PostgresInterviewStore(InterviewStore):
             db.close()
 
     def list_interviews(self, candidate_id: str) -> List[InterviewSummary]:
+        """Newest first. An exited interview with no evaluated answer is hidden."""
         db = self._session_factory()
         try:
             if db.get(CandidateModel, candidate_id) is None:
@@ -341,12 +342,46 @@ class PostgresInterviewStore(InterviewStore):
                 db.execute(
                     select(InterviewSessionModel)
                     .where(InterviewSessionModel.candidate_id == candidate_id)
-                    .order_by(InterviewSessionModel.created_at, InterviewSessionModel.interview_id)
+                    .order_by(InterviewSessionModel.created_at.desc(), InterviewSessionModel.interview_id.desc())
                 )
                 .scalars()
                 .all()
             )
-            return [_summary_of_row(row) for row in rows]
+            counts: Dict[str, int] = {}
+            if rows:
+                counts = dict(
+                    db.execute(
+                        select(CandidateAnswerModel.interview_id, func.count())
+                        .where(
+                            CandidateAnswerModel.interview_id.in_([row.interview_id for row in rows]),
+                            CandidateAnswerModel.evaluation_status == EvaluationStatus.COMPLETED.value,
+                        )
+                        .group_by(CandidateAnswerModel.interview_id)
+                    ).all()
+                )
+            summaries = [_summary_of_row(row, counts.get(row.interview_id, 0)) for row in rows]
+            return [
+                summary
+                for summary in summaries
+                if summary.status != InterviewStatus.EXITED or summary.evaluated_count > 0
+            ]
+        finally:
+            db.close()
+
+    def clear_interviews(self, candidate_id: str) -> int:
+        """Delete every interview of this candidate. Foreign keys cascade to answers and history."""
+        db = self._session_factory()
+        try:
+            if db.get(CandidateModel, candidate_id) is None:
+                raise CandidateNotFoundError()
+            result = db.execute(
+                delete(InterviewSessionModel).where(InterviewSessionModel.candidate_id == candidate_id)
+            )
+            db.commit()
+            return int(result.rowcount or 0)
+        except Exception:
+            db.rollback()
+            raise
         finally:
             db.close()
 
@@ -719,6 +754,8 @@ class PostgresInterviewStore(InterviewStore):
             )
         elif isinstance(change, ch.InterviewCompleted):
             pass  # the session row (status/completed_at) is written by _write_session_row
+        elif isinstance(change, ch.InterviewExited):
+            pass  # the session row (status) is written by _write_session_row
 
     def _write_session_row(self, db: Session, session: InterviewSession) -> None:
         row = db.get(InterviewSessionModel, session.interview_id)
@@ -770,7 +807,7 @@ def _candidate_view(row: CandidateModel) -> CandidateView:
     )
 
 
-def _summary_of_row(row: InterviewSessionModel) -> InterviewSummary:
+def _summary_of_row(row: InterviewSessionModel, evaluated_count: int = 0) -> InterviewSummary:
     return InterviewSummary(
         interview_id=row.interview_id,
         candidate_id=row.candidate_id,
@@ -779,6 +816,7 @@ def _summary_of_row(row: InterviewSessionModel) -> InterviewSummary:
         question_count=row.question_count,
         current_question=row.current_question,
         status=InterviewStatus(row.status),
+        evaluated_count=evaluated_count,
         created_at=row.created_at,
         completed_at=row.completed_at,
     )

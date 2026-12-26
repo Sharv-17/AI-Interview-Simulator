@@ -121,7 +121,7 @@ class QuestionModel(Base):
 class InterviewSessionModel(Base):
     __tablename__ = "interview_sessions"
     __table_args__ = (
-        CheckConstraint("status in ('active','completed')", name="ck_interview_status"),
+        CheckConstraint("status in ('active','completed','exited')", name="ck_interview_status"),
         CheckConstraint("question_count >= 1", name="ck_interview_question_count"),
         Index("ix_interview_sessions_candidate_created", "candidate_id", "created_at"),
         Index("ix_interview_sessions_status", "status"),

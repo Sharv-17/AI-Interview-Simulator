@@ -24,8 +24,9 @@ from app.schemas.candidate import (
     CompetencyHistoryEntry,
     InterviewSummary,
 )
+from app.schemas.evaluation import EvaluationStatus
 from app.schemas.integrity import IntegrityEvent
-from app.schemas.interview import DifficultyLevel
+from app.schemas.interview import DifficultyLevel, InterviewStatus
 from app.schemas.report import AnswerReport, InterviewReport, QuestionReport
 from app.services.evaluation_errors import (
     CandidateNotFoundError,
@@ -62,6 +63,10 @@ class InterviewStore(ABC):
 
     @abstractmethod
     def list_interviews(self, candidate_id: str) -> List[InterviewSummary]: ...
+
+    @abstractmethod
+    def clear_interviews(self, candidate_id: str) -> int:
+        """Delete every interview of this candidate (answers and history go with them)."""
 
     @abstractmethod
     def competency_history(self, candidate_id: str) -> List[CompetencyHistoryEntry]: ...
@@ -197,7 +202,20 @@ class MemoryInterviewStore(InterviewStore):
         return sorted(sessions, key=lambda s: s.created_at)
 
     def list_interviews(self, candidate_id: str) -> List[InterviewSummary]:
-        return [_summary(s) for s in self._sessions_of(candidate_id)]
+        """Newest first. An exited interview with no evaluated answer is hidden."""
+        sessions = sorted(
+            self._sessions_of(candidate_id), key=lambda s: (s.created_at, s.interview_id), reverse=True
+        )
+        summaries = [_summary(s) for s in sessions]
+        return [
+            summary
+            for summary in summaries
+            if summary.status != InterviewStatus.EXITED or summary.evaluated_count > 0
+        ]
+
+    def clear_interviews(self, candidate_id: str) -> int:
+        self.get_candidate(candidate_id)
+        return self._engine.delete_sessions(candidate_id)
 
     def competency_history(self, candidate_id: str) -> List[CompetencyHistoryEntry]:
         entries: List[CompetencyHistoryEntry] = []
@@ -295,6 +313,9 @@ class MemoryInterviewStore(InterviewStore):
 
 
 def _summary(session: InterviewSession) -> InterviewSummary:
+    evaluated_count = sum(
+        1 for record in session.answers if record["evaluation_status"] == EvaluationStatus.COMPLETED
+    )
     return InterviewSummary(
         interview_id=session.interview_id,
         candidate_id=session.candidate_id,
@@ -303,6 +324,7 @@ def _summary(session: InterviewSession) -> InterviewSummary:
         question_count=session.question_count,
         current_question=session.current_question,
         status=session.status,
+        evaluated_count=evaluated_count,
         created_at=session.created_at,
         completed_at=session.completed_at,
     )
